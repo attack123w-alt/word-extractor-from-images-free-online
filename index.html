@@ -1,0 +1,203 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate MCQ Extractor & Toolkit</title>
+    <script src='https://unpkg.com/tesseract.js@v5.0.0/dist/tesseract.min.js'></script>
+    <style>
+        /* 1. Supercar Background & Base Setup */
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            background: url('https://images.unsplash.com/photo-1544636331-e26879cd4d9b?q=80&w=2000&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 2. Glassmorphism Effect (Glassy View) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 800px;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1, h2, h3 { color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); text-align: center; }
+        
+        /* Special Text Styling */
+        .gift-text {
+            font-size: 1.2rem;
+            font-style: italic;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ffd700; /* Gold color */
+            text-shadow: 1px 1px 10px rgba(0,0,0,0.8);
+        }
+
+        input, button, textarea { 
+            width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 10px; border: none; font-size: 16px; 
+        }
+
+        input[type="file"] { background: rgba(255,255,255,0.2); color: white; cursor: pointer; }
+        
+        button { background: #1a73e8; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #1557b0; transform: scale(1.02); }
+        button:disabled { background: #555; cursor: not-allowed; }
+
+        textarea { height: 150px; background: rgba(255,255,255,0.9); color: #333; display: none; }
+
+        /* 3. Calculator UI */
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .calc-screen { 
+            grid-column: span 4; background: rgba(0,0,0,0.5); color: #0f0; 
+            text-align: right; font-family: monospace; font-size: 24px; padding: 15px; 
+        }
+        .btn-calc { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.1); }
+        .btn-op { background: #f39c12; }
+
+        /* 4. Relax Feature (Breathing Circle) */
+        .relax-container { text-align: center; padding: 20px; }
+        .breathe-circle {
+            width: 100px; height: 100px; background: rgba(0, 255, 255, 0.3);
+            border-radius: 50%; margin: 20px auto;
+            animation: breathe 8s infinite ease-in-out;
+            box-shadow: 0 0 20px rgba(0,255,255,0.5);
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.8); opacity: 1; }
+        }
+
+        #progress-bar { width: 0%; height: 8px; background: #00ff88; border-radius: 4px; transition: 0.3s; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <h2>🏎️ MCQ Extractor Pro</h2>
+        <div class="gift-text">"A gift from little days."</div>
+        
+        <label>Select MCQ Image:</label>
+        <input type="file" id="imageInput" accept="image/*">
+        <button id="extractBtn" onclick="runOCR()">Read Image Now</button>
+
+        <div id="progress-container" style="display:none;">
+            <div id="log" style="text-align:center;">Initializing...</div>
+            <div style="background: rgba(0,0,0,0.3); border-radius: 5px;"><div id="progress-bar"></div></div>
+        </div>
+
+        <textarea id="outputBox"></textarea>
+        <button id="downloadBtn" style="display:none; background: #27ae60;" onclick="downloadTxt()">Download .txt</button>
+    </div>
+
+    <div class="glass-card">
+        <h3>🔢 Quick Calculator</h3>
+        <div class="calc-grid">
+            <div id="calcDisplay" class="calc-screen">0</div>
+            <button class="btn-calc" onclick="clearCalc()">C</button>
+            <button class="btn-calc" onclick="inputCalc('/')">/</button>
+            <button class="btn-calc" onclick="inputCalc('*')">×</button>
+            <button class="btn-calc" onclick="backCalc()">⌫</button>
+            
+            <button class="btn-calc" onclick="inputCalc('7')">7</button>
+            <button class="btn-calc" onclick="inputCalc('8')">8</button>
+            <button class="btn-calc" onclick="inputCalc('9')">9</button>
+            <button class="btn-op" onclick="inputCalc('-')">-</button>
+            
+            <button class="btn-calc" onclick="inputCalc('4')">4</button>
+            <button class="btn-calc" onclick="inputCalc('5')">5</button>
+            <button class="btn-calc" onclick="inputCalc('6')">6</button>
+            <button class="btn-op" onclick="inputCalc('+')">+</button>
+            
+            <button class="btn-calc" onclick="inputCalc('1')">1</button>
+            <button class="btn-calc" onclick="inputCalc('2')">2</button>
+            <button class="btn-calc" onclick="inputCalc('3')">3</button>
+            <button class="btn-op" style="grid-row: span 2;" onclick="solveCalc()">=</button>
+            
+            <button class="btn-calc" style="grid-column: span 2;" onclick="inputCalc('0')">0</button>
+            <button class="btn-calc" onclick="inputCalc('.')">.</button>
+        </div>
+    </div>
+
+    <div class="glass-card relax-container">
+        <h3>🧘 Mind Relax Mode</h3>
+        <p>Follow the circle: Inhale as it grows, Exhale as it shrinks.</p>
+        <div class="breathe-circle"></div>
+        <button style="background: #e91e63; width: auto; padding: 10px 30px;" onclick="toggleRain()">Toggle Rain Sound 🌧️</button>
+        <audio id="rainSound" loop src="https://www.soundjay.com/nature/sounds/rain-01.mp3"></audio>
+    </div>
+
+    <script>
+        // --- OCR Logic ---
+        async function runOCR() {
+            const fileInput = document.getElementById('imageInput');
+            const output = document.getElementById('outputBox');
+            const btn = document.getElementById('extractBtn');
+            const log = document.getElementById('log');
+            const progress = document.getElementById('progress-bar');
+            const container = document.getElementById('progress-container');
+
+            if (!fileInput.files[0]) return alert("Please select an image!");
+
+            btn.disabled = true;
+            container.style.display = "block";
+            output.style.display = "none";
+            
+            try {
+                const result = await Tesseract.recognize(fileInput.files[0], 'eng', {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            log.innerText = `Reading: ${Math.round(m.progress * 100)}%`;
+                            progress.style.width = `${m.progress * 100}%`;
+                        }
+                    }
+                });
+                output.value = result.data.text;
+                output.style.display = "block";
+                document.getElementById('downloadBtn').style.display = "block";
+                log.innerText = "✅ Extraction Complete!";
+            } catch (err) {
+                log.innerText = "❌ Error: " + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function downloadTxt() {
+            const blob = new Blob([document.getElementById('outputBox').value], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'mcq_result.txt'; a.click();
+        }
+
+        // --- Calculator Logic ---
+        let calcVal = "";
+        function inputCalc(val) { calcVal += val; updateCalc(); }
+        function clearCalc() { calcVal = ""; updateCalc(); }
+        function backCalc() { calcVal = calcVal.slice(0, -1); updateCalc(); }
+        function updateCalc() { document.getElementById('calcDisplay').innerText = calcVal || "0"; }
+        function solveCalc() {
+            try { calcVal = eval(calcVal).toString(); updateCalc(); }
+            catch { document.getElementById('calcDisplay').innerText = "Error"; calcVal = ""; }
+        }
+
+        // --- Relax Logic ---
+        function toggleRain() {
+            const rain = document.getElementById('rainSound');
+            return rain.paused ? rain.play() : rain.pause();
+        }
+    </script>
+</body>
+</html>
